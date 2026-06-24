@@ -1,0 +1,295 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+  PREFER_NOT_TO_SAY
+}
+
+enum EnglishLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+  FLUENT
+}
+
+enum SubscriptionTier {
+  FREE
+  PREMIUM
+  PREMIUM_PLUS
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  CANCELED
+  EXPIRED
+  TRIALING
+  PAST_DUE
+}
+
+enum CallStatus {
+  SEARCHING
+  MATCHED
+  ACCEPTED
+  REJECTED
+  ACTIVE
+  COMPLETED
+  DROPPED
+  REPORTED
+}
+
+enum MessageType {
+  TEXT
+  IMAGE
+  VOICE
+}
+
+enum FriendStatus {
+  PENDING
+  ACCEPTED
+  REMOVED
+  BLOCKED
+}
+
+enum ReportStatus {
+  OPEN
+  REVIEWING
+  RESOLVED
+  DISMISSED
+}
+
+enum RoomRole {
+  SPEAKER
+  LISTENER
+  MODERATOR
+}
+
+enum NotificationType {
+  FRIEND_REQUEST
+  MATCH_FOUND
+  MISSED_CALL
+  DAILY_CHALLENGE
+  SUBSCRIPTION
+  SAFETY
+}
+
+model User {
+  id                 String              @id @default(cuid())
+  clerkId            String              @unique
+  email              String              @unique
+  username           String?             @unique
+  isBanned           Boolean             @default(false)
+  lastActiveAt       DateTime?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  profile            Profile?
+  callsAsCaller      Call[]              @relation("CallerCalls")
+  callsAsReceiver    Call[]              @relation("ReceiverCalls")
+  sentMessages       Message[]           @relation("SentMessages")
+  receivedMessages   Message[]           @relation("ReceivedMessages")
+  sentFriendships    Friend[]            @relation("FriendRequester")
+  receivedFriendships Friend[]           @relation("FriendReceiver")
+  subscriptions      Subscription[]
+  reportsMade        Report[]            @relation("ReportsMade")
+  reportsReceived    Report[]            @relation("ReportsReceived")
+  roomMemberships    RoomMember[]
+  achievements       UserAchievement[]
+  notifications      Notification[]
+  transactions       Transaction[]
+  blocksMade         Block[]             @relation("BlocksMade")
+  blocksReceived     Block[]             @relation("BlocksReceived")
+}
+
+model Profile {
+  id               String       @id @default(cuid())
+  userId           String       @unique
+  user             User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name             String
+  profilePhotoUrl  String?
+  country          String
+  age              Int?
+  gender           Gender
+  nativeLanguage   String
+  learningLanguage String       @default("English")
+  englishLevel     EnglishLevel
+  bio              String?
+  goals            String[]
+  interests        String[]
+  xp               Int          @default(0)
+  streakDays       Int          @default(0)
+  fluencyScore     Int          @default(0)
+  grammarScore     Int          @default(0)
+  vocabularyScore  Int          @default(0)
+  pronunciationScore Int        @default(0)
+  confidenceScore  Int          @default(0)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+}
+
+model Call {
+  id                String      @id @default(cuid())
+  callerId          String
+  receiverId        String?
+  caller            User        @relation("CallerCalls", fields: [callerId], references: [id])
+  receiver          User?       @relation("ReceiverCalls", fields: [receiverId], references: [id])
+  streamCallId      String?     @unique
+  topic             String?
+  status            CallStatus  @default(SEARCHING)
+  startedAt         DateTime?
+  endedAt           DateTime?
+  durationSeconds   Int         @default(0)
+  connectionScore   Int?
+  fluencyScore      Int?
+  grammarScore      Int?
+  vocabularyScore   Int?
+  pronunciationScore Int?
+  confidenceScore   Int?
+  aiFeedback        Json?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+}
+
+model Message {
+  id          String      @id @default(cuid())
+  senderId    String
+  receiverId  String
+  sender      User        @relation("SentMessages", fields: [senderId], references: [id])
+  receiver    User        @relation("ReceivedMessages", fields: [receiverId], references: [id])
+  type        MessageType @default(TEXT)
+  body        String?
+  mediaUrl    String?
+  isRead      Boolean     @default(false)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model Friend {
+  id          String       @id @default(cuid())
+  requesterId String
+  receiverId  String
+  requester   User        @relation("FriendRequester", fields: [requesterId], references: [id])
+  receiver    User        @relation("FriendReceiver", fields: [receiverId], references: [id])
+  status      FriendStatus @default(PENDING)
+  isFavorite  Boolean      @default(false)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@unique([requesterId, receiverId])
+}
+
+model Subscription {
+  id                 String             @id @default(cuid())
+  userId             String
+  user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tier               SubscriptionTier   @default(FREE)
+  status             SubscriptionStatus @default(ACTIVE)
+  provider           String
+  providerCustomerId String?
+  providerProductId  String?
+  currentPeriodEnd   DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+}
+
+model Report {
+  id             String       @id @default(cuid())
+  reporterId     String
+  reportedUserId String
+  reporter       User         @relation("ReportsMade", fields: [reporterId], references: [id])
+  reportedUser   User         @relation("ReportsReceived", fields: [reportedUserId], references: [id])
+  callId         String?
+  reason         String
+  details        String?
+  status         ReportStatus @default(OPEN)
+  moderatorNote  String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+}
+
+model Room {
+  id          String       @id @default(cuid())
+  name        String
+  topic       String
+  description String?
+  isPublic    Boolean      @default(true)
+  members     RoomMember[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model RoomMember {
+  id        String   @id @default(cuid())
+  roomId    String
+  userId    String
+  room      Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      RoomRole @default(LISTENER)
+  joinedAt  DateTime @default(now())
+
+  @@unique([roomId, userId])
+}
+
+model Achievement {
+  id          String            @id @default(cuid())
+  code        String            @unique
+  name        String
+  description String
+  xpReward    Int               @default(0)
+  users       UserAchievement[]
+}
+
+model UserAchievement {
+  id            String      @id @default(cuid())
+  userId        String
+  achievementId String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievement   Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+  earnedAt      DateTime    @default(now())
+
+  @@unique([userId, achievementId])
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  title     String
+  body      String
+  data      Json?
+  isRead    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+}
+
+model Transaction {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider        String
+  providerEventId String?  @unique
+  amount          Int
+  currency        String
+  status          String
+  metadata        Json?
+  createdAt       DateTime @default(now())
+}
+
+model Block {
+  id            String   @id @default(cuid())
+  blockerId     String
+  blockedUserId String
+  blocker       User     @relation("BlocksMade", fields: [blockerId], references: [id], onDelete: Cascade)
+  blockedUser   User     @relation("BlocksReceived", fields: [blockedUserId], references: [id], onDelete: Cascade)
+  createdAt     DateTime @default(now())
+
+  @@unique([blockerId, blockedUserId])
+}
+

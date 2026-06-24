@@ -1,0 +1,17 @@
+{
+  "name": "speakworld",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "mobile": "npm --workspace apps/mobile run start",
+    "api": "npm --workspace apps/api run start:dev",
+    "admin": "npm --workspace apps/admin run dev",
+    "db:generate": "npm --workspace packages/database run generate",
+    "db:migrate": "npm --workspace packages/database run migrate"
+  }
+}
+

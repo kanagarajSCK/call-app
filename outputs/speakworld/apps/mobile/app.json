@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "SpeakWorld",
+    "slug": "speakworld",
+    "scheme": "speakworld",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "plugins": [
+      "expo-router"
+    ],
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.speakworld.app"
+    },
+    "android": {
+      "package": "com.speakworld.app"
+    }
+  }
+}
+
